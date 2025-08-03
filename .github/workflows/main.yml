@@ -1,0 +1,35 @@
+name: RDP via LiteManager
+
+on: [workflow_dispatch]
+
+jobs:
+  rdp-job:
+    runs-on: windows-latest
+    steps:
+      - name: Download LiteManager Server
+        shell: powershell
+        run: |
+          Invoke-WebRequest -Uri "https://www.litemanager.com/soft/litemanager_free_server.msi" -OutFile "server.msi"
+          Start-Process "msiexec.exe" -ArgumentList "/i server.msi /quiet" -Wait
+
+      - name: Configure LiteManager
+        shell: powershell
+        run: |
+          Start-Sleep -Seconds 10
+          $user = "runneradmin"
+          $pass = "TheDisa1a"
+          net user $user $pass
+          net localgroup administrators $user /add
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
+      - name: Start LiteManager and Show ID
+        shell: powershell
+        run: |
+          Start-Process "C:\Program Files (x86)\LiteManager Pro - Free\RMS\rmserver.exe"
+          Start-Sleep -Seconds 15
+          Get-Content "C:\Program Files (x86)\LiteManager Pro - Free\RMS\Id.txt"
+
+      - name: Keep session alive for 6 hours
+        run: |
+          Start-Sleep -Seconds 21600
